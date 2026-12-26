@@ -9,8 +9,8 @@ use objc2::{
 };
 use objc2_foundation::{ns_string, NSArray, NSDate, NSError, NSString, NSUUID};
 use objc2_web_kit::{
-    WKAudiovisualMediaTypes, WKContentWorld, WKWebView, WKWebViewConfiguration, WKWebsiteDataRecord,
-    WKWebsiteDataStore,
+    WKAudiovisualMediaTypes, WKContentWorld, WKUserContentController, WKWebView, WKWebViewConfiguration,
+    WKWebsiteDataRecord, WKWebsiteDataStore,
 };
 use crate::page::{Page, BLOCKED};
 use std::{ptr::NonNull, sync::Mutex, time::Duration};
@@ -48,6 +48,15 @@ pub fn prepare<R: Runtime>(_app: &AppHandle, builder: WebviewBuilder<R>, store: 
     }
     // O jogo e a Twitch/Kick só aceitam o WKWebView como Safari.
     builder.with_webview_configuration(config).user_agent(crate::accounts::USER_AGENT)
+}
+
+/// Dá ao popup um `WKUserContentController` só dele. A configuração que o WebKit entrega para a janela
+/// nova divide o da página que a abriu, que já tem o handler `ipc` do wry: registrar de novo lança uma
+/// exceção do Objective-C, e no release (`panic = "abort"`) ela derruba o deck em vez de ser capturada.
+/// De quebra, os scripts da conta deixam de rodar no popup. Só na main thread.
+pub fn own_content_controller(config: &WKWebViewConfiguration) {
+    let mtm = MainThreadMarker::new().expect("popup criado fora da main thread");
+    unsafe { config.setUserContentController(&WKUserContentController::new(mtm)) };
 }
 
 /// Depois de criada: com `keep_running_hidden`, o WebKit também deixa de olhar se a janela está coberta.
