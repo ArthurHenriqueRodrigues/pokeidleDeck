@@ -234,9 +234,12 @@ pub fn load(app: &AppHandle) {
         i.path = path;
         i.store = store;
     });
-    let handle = app.clone();
-    tauri::async_runtime::spawn(relay_loop(handle.clone()));
-    tauri::async_runtime::spawn(state_loop(handle));
+}
+
+/// After `deck::setup`: the state loop reads the Deck state on its first tick, which fires right away.
+pub fn start(app: &AppHandle) {
+    tauri::async_runtime::spawn(relay_loop(app.clone()));
+    tauri::async_runtime::spawn(state_loop(app.clone()));
 }
 
 // ---------- Relay ----------

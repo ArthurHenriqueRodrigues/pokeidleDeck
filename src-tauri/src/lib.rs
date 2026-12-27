@@ -121,6 +121,9 @@ pub fn run() {
                 companion::load(handle);
             }
             deck::setup(handle)?;
+            if std::env::var_os("DECK_SELFTEST").is_none() {
+                companion::start(handle);
+            }
             hunt::update_later(handle);
             rotom::update_later(handle);
             memory::start(handle);
