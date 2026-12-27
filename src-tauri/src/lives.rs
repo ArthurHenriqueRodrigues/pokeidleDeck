@@ -27,6 +27,7 @@ use tauri::{
 use uuid::Uuid;
 
 const VISIBLE_JS: &str = include_str!("../scripts/visible.js");
+const TWITCH_QUALITY_JS: &str = include_str!("../scripts/twitch-quality.js");
 const MUTE_JS: &str = "addEventListener('play', (e) => { if (e.target instanceof HTMLMediaElement) e.target.muted = true; }, true);";
 
 /// Clica a confirmação de conteúdo adulto da Twitch, dá play se pausou e diz se o vídeo anda.
@@ -184,12 +185,14 @@ pub fn open(app: &AppHandle, id: Uuid) {
         let builder = WebviewBuilder::new(&label, WebviewUrl::External("about:blank".parse().unwrap()));
         let builder = webkit::prepare(app, builder, Some(id), player).background_throttling(BackgroundThrottlingPolicy::Disabled);
         // Os players fingem a página visível (o WebKit pausa o escondido, e a Twitch só conta o tempo assistido
-        // com a página à vista), mudos e sem animação. A página de entrar fica sem script nosso: a checagem
-        // anti-robô da Twitch recusa o login ("navegador sem suporte") ao achar funções nativas trocadas.
+        // com a página à vista), mudos, sem animação e, na Twitch, em 160p. A página de entrar fica sem script
+        // nosso: a checagem anti-robô da Twitch recusa o login ("navegador sem suporte") ao achar funções nativas
+        // trocadas.
         let builder = if site.is_some() {
             builder
                 .initialization_script(VISIBLE_JS)
                 .initialization_script(MUTE_JS)
+                .initialization_script(TWITCH_QUALITY_JS)
                 .initialization_script(automation::MOTION_JS.replace("__DECK_REDUCE_MOTION__", "true"))
         } else {
             builder
@@ -910,14 +913,15 @@ fn set_full_page(app: &AppHandle, id: Uuid, full: bool) {
     layout(app, id);
 }
 
-/// A altura da janela no modo "Pontos" fica guardada (vale para todas as contas).
+/// A altura da janela no modo "Pontos" fica guardada (vale para todas as contas). É a altura interna, a mesma
+/// que o `set_size` recebe: com a externa, a janela crescia uma barra de título a cada vez.
 fn remember_points_height(app: &AppHandle, id: Uuid) {
     let points = app.state::<Lives>().windows.lock().unwrap().get(&id).is_some_and(|w| w.points && w.revealed);
     if !points {
         return;
     }
     let Some(window) = app.get_window(&window_label(id)) else { return };
-    let (Ok(scale), Ok(size)) = (window.scale_factor(), window.outer_size()) else { return };
+    let (Ok(scale), Ok(size)) = (window.scale_factor(), window.inner_size()) else { return };
     let height = size.to_logical::<f64>(scale).height.clamp(300.0, 3000.0);
     app.state::<Deck>().update(|c| c.lives.points_height = height);
 }
