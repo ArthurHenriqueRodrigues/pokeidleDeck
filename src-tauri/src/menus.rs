@@ -170,15 +170,10 @@ fn popup_at(app: &AppHandle, window: &Window, menu: &Menu<Wry>, x: f64, y: f64) 
 #[tauri::command]
 pub fn deck_menu(app: AppHandle, window: Window, x: f64, y: f64) -> Result<(), String> {
     let build = || -> tauri::Result<Menu<Wry>> {
-        let (stacked, count, hunt, rotom) = app.state::<Deck>().read(|c| (c.stacked, c.accounts.len(), c.hunt, c.rotom));
-        let echo = app.state::<automation::Automation>().echo();
+        let (stacked, count, hunt) = app.state::<Deck>().read(|c| (c.stacked, c.accounts.len(), c.hunt));
         let hunt_text = match crate::hunt::installed_version(&app) {
             Some(version) if hunt => format!("Onde caçar (extensão /hunt {version})"),
             _ => "Onde caçar (extensão /hunt)".to_owned(),
-        };
-        let rotom_text = match crate::rotom::installed_version(&app) {
-            Some(version) if rotom => format!("Rotom Sniper (extensão {version})"),
-            _ => "Rotom Sniper (extensão do mercado)".to_owned(),
         };
         Menu::with_items(
             &app,
@@ -187,9 +182,6 @@ pub fn deck_menu(app: AppHandle, window: Window, x: f64, y: f64) -> Result<(), S
                 &PredefinedMenuItem::separator(&app)?,
                 &CheckMenuItem::with_id(&app, "deck:stack", "Duas contas empilhadas", count == 2, stacked, None::<&str>)?,
                 &CheckMenuItem::with_id(&app, "deck:hunt", hunt_text, true, hunt, None::<&str>)?,
-                &CheckMenuItem::with_id(&app, "deck:rotom", rotom_text, true, rotom, None::<&str>)?,
-                &PredefinedMenuItem::separator(&app)?,
-                &CheckMenuItem::with_id(&app, "deck:echo", "Espelhar cliques entre as contas", true, echo, None::<&str>)?,
             ],
         )
     };
@@ -245,7 +237,6 @@ pub fn account_menu(app: AppHandle, window: Window, id: Uuid) -> Result<(), Stri
         .read(|c| c.layout == LayoutMode::Focus && c.focused == Some(id));
     let entry = |action: &str, text: &str, enabled: bool| item(&app, format!("acc:{action}:{id}"), text, enabled, None);
     let lives_on = app.state::<Deck>().read(|c| c.lives_accounts().contains(&id));
-    let rotom = crate::rotom::enabled(&app);
     let swap_submenu = || -> tauri::Result<Submenu<Wry>> {
         let submenu = Submenu::new(&app, "Trocar de lugar com", accounts.len() > 1)?;
         for (position, other) in accounts.iter().enumerate().filter(|(_, a)| a.id != id) {
@@ -260,14 +251,13 @@ pub fn account_menu(app: AppHandle, window: Window, id: Uuid) -> Result<(), Stri
         Ok(submenu)
     };
     let build = || -> tauri::Result<Menu<Wry>> {
-        let menu = Menu::with_items(
+        Menu::with_items(
             &app,
             &[
                 &entry("focus", if focused { "Voltar ao layout de antes" } else { "Ampliar no deck" }, true)?,
                 &entry("reload", "Recarregar a página", !account.off)?,
                 &entry("mute", if account.muted { "Ligar o som" } else { "Desligar o som" }, true)?,
                 &entry("rename", "Renomear…", true)?,
-                &entry("restock", "Recompra…", true)?,
                 &CheckMenuItem::with_id(&app, format!("lives:toggle:{id}"), "Lives da Twitch/Kick nesta conta", true, lives_on, None::<&str>)?,
                 &entry("lives", "Lives desta conta…", lives_on)?,
                 &entry("power", if account.off { "Ligar esta conta" } else { "Desligar esta conta (fica no deck, sem rodar nada)" }, true)?,
@@ -277,11 +267,7 @@ pub fn account_menu(app: AppHandle, window: Window, id: Uuid) -> Result<(), Stri
                 &entry("inspect", "Inspecionar página", !account.off)?,
                 &entry("remove", "Remover conta…", accounts.len() > 1)?,
             ],
-        )?;
-        if rotom {
-            menu.prepend_items(&[&entry("rotom", "Rotom Sniper…", !account.off)?, &PredefinedMenuItem::separator(&app)?])?;
-        }
-        Ok(menu)
+        )
     };
     let menu = build().map_err(|e| e.to_string())?;
     deck::later(&app, move |_| {
@@ -328,8 +314,6 @@ pub fn dispatch(app: &AppHandle, action: &str) {
                     }
                 }
                 "inspect" => accounts::inspect(app, id),
-                "restock" => automation::open_restock(app, id),
-                "rotom" => crate::rotom::open_cockpit(app, id),
                 "lives" => crate::central::open(app, Some(id)),
                 "remove" => accounts::confirm_remove(app, id),
                 _ => {}
@@ -388,9 +372,7 @@ pub fn dispatch(app: &AppHandle, action: &str) {
         }
         (Some("deck"), Some("ultra")) => automation::set_ultra(app, !deck.read(|c| c.ultra)),
         (Some("deck"), Some("hunt")) => crate::hunt::set(app, !deck.read(|c| c.hunt)),
-        (Some("deck"), Some("rotom")) => crate::rotom::set(app, !deck.read(|c| c.rotom)),
         (Some("deck"), Some("motion")) => automation::set_reduce_motion(app, !deck.read(|c| c.reduce_motion)),
-        (Some("deck"), Some("echo")) => automation::set_echo(app, !app.state::<automation::Automation>().echo()),
         _ => {}
     }
 }

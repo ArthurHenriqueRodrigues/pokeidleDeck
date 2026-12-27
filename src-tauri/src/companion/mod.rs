@@ -473,20 +473,6 @@ fn account_json(app: &AppHandle, deck: &Deck, a: &crate::config::Account) -> ser
     let game = report.get("game").filter(|g| !g.is_null());
     let pick = |k: &str| game.and_then(|g| g.get(k)).cloned().unwrap_or(serde_json::Value::Null);
     let connected = report.get("connected").and_then(|v| v.as_bool()).unwrap_or(false);
-    let restock = report.get("restock");
-    let have = |k: &str| -> Option<u64> {
-        let list = restock?.get(k)?.as_array()?;
-        Some(list.iter().filter_map(|x| x.get("have").and_then(|h| h.as_u64())).sum())
-    };
-    let estoque = restock.filter(|r| r.get("connected").and_then(|c| c.as_bool()).unwrap_or(false)).map(|r| {
-        serde_json::json!({
-            "recompra": a.restock.on,
-            "pausada": r.get("paused").and_then(|p| p.as_bool()).unwrap_or(false),
-            "bolas": have("balls"),
-            "pocoes": have("potions"),
-            "revives": have("revives"),
-        })
-    });
     let runtime = deck.runtime(a.id);
     serde_json::json!({
         "id": a.id,
@@ -505,7 +491,6 @@ fn account_json(app: &AppHandle, deck: &Deck, a: &crate::config::Account) -> ser
         "pvp": pick("pvp"),
         "time": pick("time"),
         "sessao": pick("sessao"),
-        "estoque": estoque,
         "lives": if a.off { None } else { crate::lives::summary(app, a.id) },
     })
 }

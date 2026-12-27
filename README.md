@@ -4,7 +4,7 @@
 
 # PokeIdle Deck
 
-**Até 4 contas do [PokeIdle](https://pokeidle.io) numa janela só, com recompra e lives no automático.**
+**Até 4 contas do [PokeIdle](https://pokeidle.io) numa janela só, com as lives no automático.**
 
 Multiplataforma: macOS e Windows.
 
@@ -25,8 +25,7 @@ Multiplataforma: macOS e Windows.
 ---
 
 Um app multiplataforma (macOS e Windows) que joga o [PokeIdle](https://pokeidle.io) em até 4 contas ao mesmo tempo,
-numa janela só, e cuida sozinho do que é repetitivo: comprar itens, e assistir às lives da Twitch e da Kick para
-ganhar o bônus do jogo.
+numa janela só, e cuida sozinho de assistir às lives da Twitch e da Kick para ganhar o bônus do jogo.
 
 É o mesmo app nos dois sistemas, com as mesmas funções; cada um usa o navegador embutido do próprio sistema (WebKit no
 macOS, WebView2/Edge no Windows). Nasceu como a versão para Mac do
@@ -41,15 +40,16 @@ macOS, WebView2/Edge no Windows). Nasceu como a versão para Mac do
   alternar entre elas por abas.
 - Adicionar, renomear, reordenar (arrastando o cabeçalho de uma conta sobre o de outra), silenciar e desligar
   contas. Uma conta removida pode ser restaurada.
-- No cabeçalho de cada conta: o ouro, o tempo jogando, o estado da recompra e o das lives.
+- No cabeçalho de cada conta: o ouro, o tempo jogando e o estado das lives.
 
-### Automações
+### Desempenho
 
-- **Recompra:** compra pokébolas, poções e revives no Market quando o estoque fica abaixo do mínimo que você
-  escolher, sem gastar abaixo de um piso de ouro. Pode pôr a poção escolhida em 1º na fila do "Usar Poções".
-- **Espelhar cliques** (no **⋯** da barra de cima): o que você clica numa conta é clicado também nas outras (não é
-  modo de economia).
 - **ULTRA** e **menos animações:** deixam o jogo mais leve com várias contas abertas.
+
+> [!NOTE]
+> A compra automática de pokébolas, poções e revives agora fica na janela **Automações** do próprio jogo. Os
+> [Termos de Uso](https://pokeidle.io/termos) do PokeIdle passaram a proibir automações de fora do jogo, então o deck
+> não compra, não clica e não manda comandos por você: a Recompra, o Espelhar cliques e o Rotom Sniper foram removidos.
 
 ### Lives da Twitch e da Kick
 
@@ -66,42 +66,25 @@ O jogo dá bônus de XP, captura e shiny em troca dos pontos dos canais dos stre
 
 ## Extensões
 
-O deck pode rodar duas extensões feitas pela comunidade para o PokeIdle. Elas vêm **desligadas** e são opcionais.
+O deck pode rodar uma extensão feita pela comunidade para o PokeIdle. Ela vem **desligada** e é opcional.
 
 | Extensão | O que faz | De onde vem |
 |---|---|---|
 | **Onde caçar** ([/hunt for PokeIdle](https://pokeidleguide.io/#hunt)) | Mostra acima do seu pokémon em campo as melhores hunts por XP/h e ouro/h | Loja de extensões do Firefox |
-| **Rotom Sniper** ([Chrome Web Store](https://chromewebstore.google.com/detail/olccbpdjdkbfgondiiaicmlifhbcggmk)) | Compra no Mercado da Comunidade pelas regras que você criar (itens, shiny, P5, nota), mostra seus anúncios e o catálogo | Chrome Web Store |
 
-### Como funcionam
+### Como funciona
 
-- O código delas **não vem com o deck**. Ao ligar uma extensão pela primeira vez, o deck baixa a versão publicada
+- O código dela **não vem com o deck**. Ao ligar a extensão pela primeira vez, o deck baixa a versão publicada
   na loja oficial, como um navegador faria, e guarda na pasta de dados.
 - A cada abertura o deck confere se saiu uma versão nova e baixa; ela passa a valer na abertura seguinte.
 - Ligar ou desligar reabre as contas, já com ou sem a extensão.
-- Os problemas e sugestões de cada extensão são com quem a fez; os de como ela roda dentro do deck, aqui.
+- Os problemas e sugestões da extensão são com quem a fez; os de como ela roda dentro do deck, aqui.
 
 ### Ligar o Onde caçar
 
 1. Clique no **⋯** da barra de cima do deck.
 2. Marque **Onde caçar (extensão /hunt)**.
 3. O botão da /hunt aparece no jogo, em todas as contas.
-
-### Ligar o Rotom Sniper
-
-1. Clique no **⋯** da barra de cima do deck.
-2. Marque **Rotom Sniper (extensão do mercado)**.
-3. No **⋯** do cabeçalho de uma conta, **Rotom Sniper…** (o primeiro item) abre o cockpit dela, onde ficam as
-   regras de compra, o radar, os anúncios e o catálogo.
-
-No Chrome a extensão tem um cockpit só, que manda cada comando para todas as abas do jogo. No deck **cada conta
-tem o próprio cockpit**, com regras, tetos e histórico separados, e um comando (inclusive "comprar esta oferta")
-vale só para aquela conta.
-
-> [!WARNING]
-> O Rotom Sniper gasta Gemas e Coins sozinho, seguindo as regras que você criar. Confira os tetos de preço antes
-> de ligar uma regra. A "Reposição automática" dele faz o mesmo que a **Recompra** do deck: deixe só uma das duas
-> ligada em cada conta, senão as duas compram.
 
 ## Companion no celular
 
@@ -116,7 +99,7 @@ quando vale a pena olhar.
 
 | | |
 |---|---|
-| **Contas** | Onde cada conta está caçando, nível do treinador, ouro, gemas, ouro/h e xp/h, o time com o HP de cada pokémon, os números da sessão (abates, capturas, shinies, mortes), o estoque da recompra e as lives tocando. Para quem joga o ranqueado: rank, pontos, o placar da sessão e as últimas partidas do **PvP**. |
+| **Contas** | Onde cada conta está caçando, nível do treinador, ouro, gemas, ouro/h e xp/h, o time com o HP de cada pokémon, os números da sessão (abates, capturas, shinies, mortes) e as lives tocando. Para quem joga o ranqueado: rank, pontos, o placar da sessão e as últimas partidas do **PvP**. |
 | **Atividade** | Cada captura com a **nota do pokémon** (a mesma Nota da Calculadora do jogo), time caído, auto-hunt parado sem itens, vendas no mercado, lance superado no leilão, partidas de PvP e conta que caiu. |
 | **Alertas** | Notificação no celular para o que você escolher: shiny, nota mínima, sem itens, time morreu, venda, leilão e conta caiu. |
 
@@ -141,27 +124,28 @@ celular não recebe nada.
 
 ## Assistente de IA (pokeidle-mcp)
 
+> [!NOTE]
+> O projeto [pokeidle-mcp](https://github.com/darlanhms/pokeidle-mcp) foi arquivado. Da ponte com o deck sobrou só a
+> parte que lê as regras do jogo (tabela de tipos, hunts e constantes); a consulta ao Mercado ao vivo foi removida.
+
 O [pokeidle-mcp](https://github.com/darlanhms/pokeidle-mcp) deixa o Claude (e outros assistentes de IA) consultar os
 dados do PokeIdle para te ajudar a decidir: montar um time de PvP, saber se um pokémon é bom para hunt, entender uma
 mecânica. Ele lê a wiki, as fichas das espécies (tipos, stats, golpes, alcance e passiva no PvP) e a tabela de tipos
 direto do código público do jogo, então acompanha cada atualização.
-
-**Com o deck aberto, ele também enxerga o Mercado ao vivo.** Dá para perguntar, por exemplo, "tem algum dragão P4 com
-nota acima de 3,8 à venda em ouro?" e receber os anúncios de verdade, com preço, nota, IVs e alcance no PvP.
 
 ### Como ligar
 
 1. Baixe o plugin [`pokeidle-mcp-plugin.zip`](https://github.com/darlanhms/pokeidle-mcp/releases/latest/download/pokeidle-mcp-plugin.zip).
    No Claude Desktop, abra **Configurações → Plugins → Enviar um plugin**, escolha o arquivo e confirme.
 2. Reabra o deck e entre no jogo.
-3. Pergunte ao Claude sobre o mercado ou sobre o jogo.
+3. Pergunte ao Claude sobre o jogo.
 
 A extensão liga a ponte do deck sozinha (opção "Connect to the PokeIdle Deck", que vem marcada nas configurações dela).
 No deck não existe botão para isso: para quem não instalou a extensão, nada muda.
 
 Sem o deck, a extensão continua respondendo sobre a wiki e as espécies. Também dá para usar sem instalar nada, pela
 URL pública que está no [README do pokeidle-mcp](https://github.com/darlanhms/pokeidle-mcp#usar-sem-instalar-nada)
-(claude.ai, ChatGPT), mas aí sem o Mercado.
+(claude.ai, ChatGPT).
 
 ### O que a ponte faz e não faz
 
@@ -169,11 +153,9 @@ A ponte só existe se o arquivo `mcp-bridge.json` estiver na pasta de dados do d
 
 - O deck escuta **só no próprio computador** (`127.0.0.1`), e só responde a quem tem o token do arquivo. Pedidos
   vindos de páginas da web são recusados.
-- **Mercado:** pela conta aberta, o deck manda só o pedido de listagem, o mesmo que a tela do Mercado manda, no máximo
-  um a cada 5 segundos, como o jogo. **Comprar, vender e cancelar não existem na ponte.** Quem vendeu ou capturou
-  cada pokémon é removido da resposta.
 - **Regras do jogo:** entrega a tabela de tipos, as hunts e as constantes que o servidor manda ao entrar. Nick, ouro,
   itens, equipe e chat ficam de fora.
+- A ponte não manda nada ao jogo: só lê.
 - Nada sai do computador: o pokeidle-mcp roda na sua máquina e só fala com o deck e com o `pokeidle.io`.
 
 Para desligar, desmarque a opção na extensão (ou desinstale a extensão) e apague o arquivo `mcp-bridge.json` da pasta

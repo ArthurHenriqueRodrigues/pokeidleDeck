@@ -1,5 +1,5 @@
-// A página do jogo manda ao deck, a cada segundo, o resumo da recompra (o recompra.js acompanha o socket
-// do jogo: ouro, estoque, registro) e se está na tela de login.
+// The game page sends the deck, every second, what game-state.js reads from the game socket (gold, nick,
+// connection, official streamers) and whether it is on the login screen.
 (() => {
   if (window.top !== window || window.__deckReport) return;
   Object.defineProperty(window, '__deckReport', { value: true });
@@ -14,7 +14,7 @@
     if (typeof invoke !== 'function') return;
     let s = null;
     try {
-      s = window.__deckRecompra ? window.__deckRecompra.summary() : null;
+      s = window.__deckGameState ? window.__deckGameState.summary() : null;
     } catch { }
     const report = {
       gold: s && s.connected ? s.gold : null,
@@ -22,8 +22,7 @@
       connected: !!(s && s.connected),
       login: loginScreen(),
       url: location.href,
-      restock: s,
-      official: (() => { try { return window.__deckRecompra.official(); } catch { return null; } })(),
+      official: (() => { try { return window.__deckGameState.official(); } catch { return null; } })(),
       game: (() => { try { return window.__deckStatus.summary(); } catch { return null; } })(),
     };
     invoke('account_report', { report }).catch(() => { });

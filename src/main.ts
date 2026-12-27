@@ -12,7 +12,6 @@ type Pane = {
   status: Status;
   startedAt: number | null;
   focused: boolean;
-  restockOn: boolean;
   rect: Rect | null;
 };
 type LayoutMode = "grid" | "columns" | "focus";
@@ -26,20 +25,17 @@ type DeckView = {
   fullscreen: boolean;
   ultra: boolean;
   reduceMotion: boolean;
-  echo: boolean;
   companion: boolean;
   header: number;
   topBar: number;
   bottomBar: number;
 };
-type Restock = { configured: boolean; on: boolean; connected: boolean; paused?: boolean; gold?: number; log: string[] };
 type Report = {
   gold: number | null;
   nick: string | null;
   connected: boolean;
   login: boolean;
   url: string;
-  restock: Restock | null;
 };
 type Memory = { game: number; lives: number; other: number };
 type LivesStatus = {
@@ -108,18 +104,6 @@ function dotClass(pane: Pane): string {
   if (pane.off) return "";
   if (reports.get(pane.id)?.login) return "login";
   return pane.status === "ok" ? "ok" : "loading";
-}
-
-/** O que o carrinho mostra: desligada, comprando, esperando o jogo ou em pausa. */
-function restockState(pane: Pane): { className: string; label: string; title: string } {
-  const restock = reports.get(pane.id)?.restock;
-  const last = restock?.log.length ? `\n${restock.log[restock.log.length - 1]}` : "";
-  if (!pane.restockOn) {
-    return { className: "", label: "Recompra", title: "Recompra desligada: clique para configurar e ligar (pokébolas, revives e poções no Market do NPC)" };
-  }
-  if (!restock?.connected) return { className: "waiting", label: "Esperando", title: "Recompra ligada: esperando o jogo conectar" };
-  if (restock.paused) return { className: "waiting", label: "Em pausa", title: `Recompra em pausa: 3 compras seguidas não deram certo (volta sozinha em 2 min)${last}` };
-  return { className: "on", label: "Comprando", title: `Recompra ligada${last}` };
 }
 
 function actionButton(icon: string, label: string, onClick: (e: MouseEvent) => void, className = "") {
@@ -202,17 +186,6 @@ function renderHeader(v: DeckView, pane: Pane, r: Rect): HTMLElement {
   name.title = `${narrow && details ? `${details}\n` : ""}Arraste até o cabeçalho de outra conta para trocar de lugar`;
   const header = el("div", { className: "pane-header" }, el("span", { className: `dot ${dotClass(pane)}` }), name);
 
-  if (v.echo && !pane.off) {
-    const echo = actionButton(
-      icons.echo,
-      "Espelhando cliques: o que você clica nesta conta é clicado também nas outras. Clique para desligar.",
-      () => action("deck:echo"),
-      `chip accent ${narrow ? "icon-only" : ""}`,
-    );
-    if (!narrow) echo.append("Espelhando");
-    header.append(echo);
-  }
-
   const note = activeNote(pane.id);
   const warning = note ?? (!pane.off && reports.get(pane.id)?.login ? "Na tela de login: entre ou desligue" : null);
   if (warning) {
@@ -233,10 +206,6 @@ function renderHeader(v: DeckView, pane: Pane, r: Rect): HTMLElement {
       if (!narrow) chip.append(`Lives ▶${lives.playing}${extra}`);
       chips.append(chip);
     }
-    const restock = restockState(pane);
-    const cart = actionButton(icons.cart, restock.title, () => action(`acc:restock:${pane.id}`), `chip ${restock.className} ${narrow ? "icon-only" : ""}`);
-    if (!narrow) cart.append(restock.label);
-    chips.append(cart);
     header.append(chips);
   }
 
@@ -260,7 +229,7 @@ function renderHeader(v: DeckView, pane: Pane, r: Rect): HTMLElement {
       () => action(`acc:power:${pane.id}`),
       `power ${pane.off ? "off" : ""}`,
     ),
-    actionButton(icons.more, "Mais opções: renomear, recompra, trocar de lugar, remover…", () => accountMenu(pane.id)),
+    actionButton(icons.more, "Mais opções: renomear, trocar de lugar, remover…", () => accountMenu(pane.id)),
   );
   header.append(actions);
 
@@ -305,39 +274,9 @@ function renderPanes(v: DeckView) {
   $("#panes").replaceChildren(...nodes);
 }
 
-/** A compra mais recente entre as contas, pelo registro da recompra ("14:02:11 comprou …"). */
-function lastPurchase(v: DeckView): { pane: Pane; text: string; at: number } | null {
-  let best: { pane: Pane; text: string; at: number } | null = null;
-  const today = new Date();
-  for (const pane of v.panes) {
-    const line = [...(reports.get(pane.id)?.restock?.log ?? [])].reverse().find((l) => l.includes(" comprou "));
-    const match = line && /^(\d{1,2}):(\d{2}):(\d{2}) (.*)$/.exec(line);
-    if (!match) continue;
-    const at = new Date(today.getFullYear(), today.getMonth(), today.getDate(), +match[1], +match[2], +match[3]).getTime();
-    if (at > Date.now() + 60_000) continue;
-    if (!best || at > best.at) best = { pane, text: match[4].replace(/ \(−[^)]*\)$/, ""), at };
-  }
-  return best;
-}
-
-function ago(at: number): string {
-  const seconds = Math.max(0, Math.round((Date.now() - at) / 1000));
-  if (seconds < 60) return `há ${seconds} s`;
-  const minutes = Math.round(seconds / 60);
-  return minutes < 60 ? `há ${minutes} min` : `há ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
-}
-
 function renderBottom(v: DeckView) {
   const on = v.panes.filter((p) => !p.off).length;
   $("#summary").textContent = `${v.panes.length} ${v.panes.length === 1 ? "conta" : "contas"} · ${on} ${on === 1 ? "ligada" : "ligadas"}`;
-  const buy = lastPurchase(v);
-  const button = $<HTMLButtonElement>("#last-buy");
-  button.hidden = !buy;
-  if (buy) {
-    button.textContent = `${buy.pane.name} ${buy.text} · ${ago(buy.at)}`;
-    button.title = `Abrir a recompra de ${buy.pane.name}`;
-    button.dataset.id = buy.pane.id;
-  }
 }
 
 const gb = (bytes: number) => (bytes / 1024 ** 3).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -421,10 +360,6 @@ $("#zoom-menu").addEventListener("click", (e) => popupBelow("zoom_menu", e.curre
 $("#zoom-out").addEventListener("click", () => action("deck:zoom:out"));
 $("#zoom-in").addEventListener("click", () => action("deck:zoom:in"));
 $("#fullscreen").addEventListener("click", () => action("deck:fullscreen"));
-$("#last-buy").addEventListener("click", (e) => {
-  const id = (e.currentTarget as HTMLElement).dataset.id;
-  if (id) action(`acc:restock:${id}`);
-});
 addEventListener("keydown", (e) => {
   if (e.key === "F11") {
     e.preventDefault();

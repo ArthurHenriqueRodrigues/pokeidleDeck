@@ -111,7 +111,6 @@ Campos que o deck não sabe ainda vêm `null` (conta desligada, na tela de login
   "time": [{ "nome": "Charizard", "nivel": 2463, "hp": 5000, "maxHp": 5335, "shiny": false, "ativo": true }],
   "sessao": { "desde": 1733800000000, "abates": 1200, "ouro": 350000, "xp": 9000000, "capturas": 14, "shinies": 0,
               "fugas": 3, "mortes": 1, "ouroHora": 120000, "xpHora": 3100000, "abatesHora": 410, "capturasHora": 5 },
-  "estoque": { "recompra": true, "pausada": false, "bolas": 320, "pocoes": 85, "revives": 12 },
   "lives": "Twitch no ar: canal1 (1.2k pts)\nKick: nenhuma live da lista no ar"
 }
 ```

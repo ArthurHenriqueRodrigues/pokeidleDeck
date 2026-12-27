@@ -605,7 +605,7 @@ button.primary {
   border-color: var(--active);
 }
 
-/* Janela da recompra. */
+/* Dialog windows (lives settings, redemption log, companion). */
 body.dialog {
   height: auto;
   min-height: 100vh;
@@ -620,14 +620,6 @@ body.dialog main {
   flex-direction: column;
   gap: 14px;
   padding: 18px 20px;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
 }
 
 .switch {
@@ -662,20 +654,6 @@ body.dialog main {
   left: 17px;
 }
 
-.switch.big {
-  width: 44px;
-  height: 26px;
-}
-
-.switch.big::after {
-  width: 20px;
-  height: 20px;
-}
-
-.switch.big[aria-checked="true"]::after {
-  left: 21px;
-}
-
 .banner {
   display: flex;
   align-items: center;
@@ -686,64 +664,9 @@ body.dialog main {
   border: 1px solid var(--border);
 }
 
-.banner.ok {
-  background: var(--ok-bg);
-  border-color: var(--ok-line);
-}
-
 .banner.warn {
   background: var(--warn-bg);
   border-color: var(--warn-line);
-}
-
-.banner-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.banner-text strong {
-  font-size: 15px;
-}
-
-.banner-text span {
-  color: var(--muted);
-}
-
-.banner.ok .banner-text span {
-  color: var(--ok-text);
-}
-
-.banner.warn .banner-text span {
-  color: var(--warn-text);
-}
-
-.gold-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background: var(--chip);
-}
-
-.gold-now {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.gold-now span {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.gold-now strong {
-  font-size: 20px;
-  font-weight: 700;
 }
 
 .item {
@@ -756,74 +679,9 @@ body.dialog main {
   background: #1b1e24;
 }
 
-.item.disabled .stock,
-.item.disabled .row {
-  opacity: 0.5;
-}
-
-.item-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.item-head strong {
-  font-size: 14px;
-}
-
 .hint {
   color: var(--faint);
   font-size: 12px;
-}
-
-.stock {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.stock-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.stock-line strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.meter {
-  position: relative;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--button);
-}
-
-.meter .fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 0;
-  border-radius: 999px;
-  background: var(--ok);
-}
-
-.meter.low .fill {
-  background: var(--warn);
-}
-
-.meter .mark {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  left: 0;
-  border-radius: 1px;
-  background: var(--text);
 }
 
 body.dialog .row {
@@ -875,13 +733,6 @@ body.dialog .info {
   white-space: pre-line;
 }
 
-.log-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
 button.link {
   height: auto;
   padding: 0;
@@ -906,10 +757,6 @@ body.dialog pre {
   font: 12px ui-monospace, Menlo, monospace;
   color: var(--muted);
   white-space: pre-wrap;
-}
-
-body.dialog pre.full {
-  max-height: 260px;
 }
 
 /* Janela de lives de cada conta: abas no alto, o player embaixo (a webview da live cobre o resto). */
