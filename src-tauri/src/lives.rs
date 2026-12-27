@@ -910,14 +910,15 @@ fn set_full_page(app: &AppHandle, id: Uuid, full: bool) {
     layout(app, id);
 }
 
-/// A altura da janela no modo "Pontos" fica guardada (vale para todas as contas).
+/// A altura da janela no modo "Pontos" fica guardada (vale para todas as contas). É a altura interna, a mesma
+/// que o `set_size` recebe: com a externa, a janela crescia uma barra de título a cada vez.
 fn remember_points_height(app: &AppHandle, id: Uuid) {
     let points = app.state::<Lives>().windows.lock().unwrap().get(&id).is_some_and(|w| w.points && w.revealed);
     if !points {
         return;
     }
     let Some(window) = app.get_window(&window_label(id)) else { return };
-    let (Ok(scale), Ok(size)) = (window.scale_factor(), window.outer_size()) else { return };
+    let (Ok(scale), Ok(size)) = (window.scale_factor(), window.inner_size()) else { return };
     let height = size.to_logical::<f64>(scale).height.clamp(300.0, 3000.0);
     app.state::<Deck>().update(|c| c.lives.points_height = height);
 }
