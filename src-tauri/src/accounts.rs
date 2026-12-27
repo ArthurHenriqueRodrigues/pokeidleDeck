@@ -95,6 +95,8 @@ pub fn spawn(window: &Window, account: &Account) -> tauri::Result<Webview> {
         if !matches!(url.scheme(), "http" | "https") {
             return NewWindowResponse::Deny;
         }
+        #[cfg(target_os = "macos")]
+        webkit::own_content_controller(&features.opener().target_configuration);
         let label = format!("popup-{}-{}", id.simple(), POPUPS.fetch_add(1, Ordering::Relaxed));
         let result = WebviewWindowBuilder::new(&app, &label, WebviewUrl::External("about:blank".parse().unwrap()))
             .title(url.host_str().unwrap_or("PokeIdle"))
