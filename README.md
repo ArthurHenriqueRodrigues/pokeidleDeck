@@ -56,7 +56,8 @@ macOS, WebView2/Edge no Windows). Nasceu como a versão para Mac do
 O jogo dá bônus de XP, captura e shiny em troca dos pontos dos canais dos streamers oficiais. O deck:
 
 - Pega a lista de streamers oficiais do próprio jogo e sabe quem está no ar.
-- Deixa as lives tocando escondidas e mudas em cada conta, 2 por site, que é onde os pontos sobem.
+- Deixa as lives tocando escondidas e mudas em cada conta, 2 por site, que é onde os pontos sobem. As da Twitch
+  tocam em 160p, para gastar menos da placa de vídeo.
 - Escolhe as lives sozinho, ou toca a que você fixar numa vaga. Se ela sair do ar, outra cobre até ela voltar.
 - Mostra numa **Central das lives** o saldo de pontos em todos os canais e quais já dão para resgatar.
 - Resgata em um clique o bônus que você escolher, no pacote que quiser (1h, 3h, 5h ou 10h), ou resgata
