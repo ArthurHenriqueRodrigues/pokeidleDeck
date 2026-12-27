@@ -814,19 +814,6 @@ function detalheConta(c) {
     d.append(b);
   }
 
-  const e = c.estoque;
-  if (e) {
-    let recompra;
-    if (!e.recompra) recompra = el("small", "estoque-st", "recompra desligada");
-    else if (e.pausada) recompra = el("small", "estoque-st warn", "recompra pausada");
-    else recompra = el("small", "estoque-st ok", "recompra ligada");
-    const b = bloco("Estoque", recompra);
-    const g = el("div", "grade");
-    g.append(celula("Bolas", fmtNum(e.bolas)), celula("Poções", fmtNum(e.pocoes)), celula("Revives", fmtNum(e.revives)));
-    b.append(g);
-    d.append(b);
-  }
-
   if (c.lives) {
     const b = bloco("Lives");
     b.append(el("div", "lives", c.lives));

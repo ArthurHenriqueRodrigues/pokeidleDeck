@@ -111,7 +111,6 @@ pub struct PaneView {
     pub status: Status,
     pub started_at: Option<u64>,
     pub focused: bool,
-    pub restock_on: bool,
     /// Relativo à webview do deck; `None` é conta escondida pelo modo ampliada.
     pub rect: Option<layout::Rect>,
 }
@@ -128,7 +127,6 @@ pub struct DeckView {
     pub fullscreen: bool,
     pub ultra: bool,
     pub reduce_motion: bool,
-    pub echo: bool,
     /// Algum celular pareado com o companion.
     pub companion: bool,
     pub header: f64,
@@ -299,7 +297,6 @@ pub fn view(app: &AppHandle) -> Option<DeckView> {
     let size = window.inner_size().ok()?.to_logical::<f64>(scale);
     let fullscreen = window.is_fullscreen().unwrap_or(false);
     let deck = app.state::<Deck>();
-    let echo = app.state::<crate::automation::Automation>().echo();
     let companion = crate::companion::active(app);
     let height = size.height - deck.inset();
     let area = layout::Rect {
@@ -325,7 +322,6 @@ pub fn view(app: &AppHandle) -> Option<DeckView> {
                     status: if account.off { Status::Off } else { runtime.status },
                     started_at: runtime.started_at,
                     focused: config.layout == LayoutMode::Focus && config.focused == Some(account.id),
-                    restock_on: account.restock.on,
                     rect,
                 }
             })
@@ -340,7 +336,6 @@ pub fn view(app: &AppHandle) -> Option<DeckView> {
             fullscreen,
             ultra: config.ultra,
             reduce_motion: config.reduce_motion,
-            echo,
             companion,
             header: HEADER,
             top_bar: TOP_BAR,

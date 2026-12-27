@@ -1,8 +1,7 @@
 //! Autotestes. `DECK_SELFTEST=1`, depois `2` com o mesmo `DECK_DATA_DIR`: isolamento das contas.
 //! `shell`: layouts, ampliar, zoom, desligar, renomear, reordenar, remover e restaurar.
-//! `auto`: menos animações, eco, ULTRA e recompra, na tela de login (sem precisar de conta). Marca cada conta com um cookie e um item de localStorage no pokeidle.io e confere
+//! `auto`: menos animações, ULTRA e o estado do jogo só de leitura, na tela de login (sem precisar de conta). Marca cada conta com um cookie e um item de localStorage no pokeidle.io e confere
 //! quem enxerga o quê, antes e depois de reabrir o app.
-//! `rotom`: a Rotom Sniper baixa, sobe na página, o cockpit abre e os dados ficam separados por conta.
 
 use crate::{config::DeckConfig, deck, webkit};
 use std::{fmt::Write as _, time::Duration};
@@ -45,7 +44,6 @@ pub fn start(app: AppHandle, phase: String) {
             "hunt" => hunt_phase(&app, &mut report).await,
             "paths" => creation_paths(&app, &mut report).await,
             "huntlive" => hunt_live(&app, &mut report).await,
-            "rotom" => rotom_phase(&app, &mut report).await,
             other => report.check(false, format!("fase desconhecida: {other}")),
         }
         let path = deck::data_dir(&app).join(format!("selftest-{phase}.txt"));
@@ -243,16 +241,6 @@ async fn menu_over_webviews(app: &AppHandle) {
         let _ = std::process::Command::new("screencapture").args(["-x", "-o", "-l", &number.to_string()]).arg(&shot).status();
     }
     act(app, "deck:layout:grid".into()).await;
-    act(app, format!("acc:restock:{first}")).await;
-    tokio::time::sleep(Duration::from_secs(3)).await;
-    let restock = app
-        .get_webview_window(&format!("restock-{}", first.simple()))
-        .and_then(|w| w.ns_window().ok())
-        .map(|p| unsafe { (*(p as *const objc2_app_kit::NSWindow)).windowNumber() });
-    if let Some(number) = restock {
-        let shot = deck::data_dir(app).join("restock.png");
-        let _ = std::process::Command::new("screencapture").args(["-x", "-o", "-l", &number.to_string()]).arg(&shot).status();
-    }
     app.exit(0);
 }
 
@@ -405,11 +393,6 @@ const MOTION_PROBE_JS: &str = "let active = 0;\n\
     for (const s of document.styleSheets) { try { walk(s.cssRules); } catch {} }\n\
     return { matches: matchMedia('(prefers-reduced-motion: reduce)').matches, active };";
 
-const ECHO_TARGET_JS: &str = "document.getElementById('deck-eco')?.remove();\n\
-    const b = document.createElement('button'); b.id = 'deck-eco'; b.textContent = 'Teste do eco';\n\
-    b.dataset.count = '0'; b.onclick = () => { b.dataset.count = String(Number(b.dataset.count) + 1); };\n\
-    document.body.append(b); return true;";
-
 async fn automations(app: &AppHandle, report: &mut Report) {
     let a = app.state::<deck::Deck>().accounts()[0].id;
     let Some(b) = on_main(app, crate::accounts::add).await else {
@@ -435,31 +418,6 @@ async fn automations(app: &AppHandle, report: &mut Report) {
     );
     act(app, "deck:motion".into()).await;
 
-    for id in [a, b] {
-        let _ = eval(app, id, ECHO_TARGET_JS).await;
-    }
-    let click = crate::automation::Click {
-        path: "body > button".into(),
-        tag: "button".into(),
-        text: "Teste do eco".into(),
-        fx: 0.5,
-        fy: 0.5,
-    };
-    crate::automation::echo_from(app, a, click.clone()).await;
-    tokio::time::sleep(Duration::from_millis(800)).await;
-    let count = |id| async move { eval(app, id, "return document.getElementById('deck-eco').dataset.count").await };
-    let off_b = count(b).await;
-    report.check(off_b.as_ref().is_ok_and(|v| v == "0"), format!("eco desligado: nada se repete ({off_b:?})"));
-    act(app, "deck:echo".into()).await;
-    crate::automation::echo_from(app, a, click).await;
-    tokio::time::sleep(Duration::from_millis(800)).await;
-    let (on_a, on_b) = (count(a).await, count(b).await);
-    report.check(
-        on_b.as_ref().is_ok_and(|v| v == "1") && on_a.as_ref().is_ok_and(|v| v == "0"),
-        format!("eco ligado: o clique da 1ª se repete só na 2ª (1ª {on_a:?}, 2ª {on_b:?})"),
-    );
-    act(app, "deck:echo".into()).await;
-
     let ultra_state = |id| async move { eval(app, id, crate::automation::ULTRA_STATE_JS).await };
     act(app, "deck:ultra".into()).await;
     tokio::time::sleep(Duration::from_secs(1)).await;
@@ -481,34 +439,11 @@ async fn automations(app: &AppHandle, report: &mut Report) {
     let cleared = ultra_state(b).await;
     report.check(cleared.as_ref().is_ok_and(|v| v == "fora" || v == "normal"), format!("desligar o ULTRA ({cleared:?})"));
 
-    let mut config = crate::config::RestockConfig::default();
-    config.on = true;
-    config.balls.keep = 12_345;
-    crate::automation::set_restock(app, a, config).await;
-    let summary = eval(app, a, "return window.__deckRecompra.summary()").await;
+    let state = eval(app, a, "return window.__deckGameState.summary();").await;
     report.check(
-        matches!(&summary, Ok(v) if v["configured"] == true && v["on"] == true),
-        format!("recompra: a configuração chega no recompra.js da página ({:?})", summary.as_ref().map(|v| (&v["configured"], &v["on"]))),
+        matches!(&state, Ok(v) if v["connected"] == false && v["gold"].is_null()),
+        format!("game state: read-only summary on the login screen ({state:?})"),
     );
-    let saved = app.state::<deck::Deck>().accounts()[0].restock.clone();
-    report.check(saved.on && saved.balls.keep == 12_345, "recompra: salva no deck.json");
-    let restored = eval(app, b, "return window.__deckRecompra.summary().on").await;
-    report.check(restored.as_ref().is_ok_and(|v| v == false), "recompra: a outra conta continua desligada");
-
-    act(app, format!("acc:restock:{a}")).await;
-    let mut title = String::new();
-    for _ in 0..20 {
-        tokio::time::sleep(Duration::from_millis(500)).await;
-        if let Some(window) = app.get_webview_window(&format!("restock-{}", a.simple())) {
-            if let Ok(t) = webkit::call_async(window.as_ref(), "return document.getElementById('balls-keep').value", Duration::from_secs(5)).await {
-                title = t;
-                if title.contains("12.345") {
-                    break;
-                }
-            }
-        }
-    }
-    report.check(title.contains("12.345"), format!("janela da recompra abre com a config da conta ({title})"));
 }
 
 /// Lives de verdade (precisa de internet e de algum canal da lista no ar): a janela fora da tela, a
@@ -746,99 +681,4 @@ async fn hunt_live(app: &AppHandle, report: &mut Report) {
     )
     .await;
     report.check(probe.as_ref().is_ok_and(|v| v["botao"] == true), format!("o botão /hunt aparece ({probe:?})"));
-}
-
-async fn eval_in(app: &AppHandle, label: &str, script: &str) -> Result<serde_json::Value, String> {
-    let webview = app.get_webview(label).ok_or_else(|| format!("{label} não existe"))?;
-    let json = webkit::call_async(&webview, script, Duration::from_secs(20)).await?;
-    serde_json::from_str(&json).map_err(|e| e.to_string())
-}
-
-/// A Rotom Sniper na tela de login: não liga regra nenhuma e não compra nada.
-async fn rotom_phase(app: &AppHandle, report: &mut Report) {
-    let handle = app.clone();
-    let installed = tauri::async_runtime::spawn_blocking(move || crate::rotom::install(&handle)).await;
-    let version = installed.ok().and_then(Result::ok);
-    report.check(version.is_some(), format!("baixou a extensão da Chrome Web Store ({version:?})"));
-    crate::rotom::load(app);
-    report.check(crate::rotom::installed_version(app) == version, "a versão baixada é lida de novo da pasta");
-
-    if app.state::<deck::Deck>().accounts().len() < 2 {
-        on_main(app, |app| crate::menus::dispatch(app, "deck:add")).await;
-        tokio::time::sleep(Duration::from_secs(4)).await;
-    }
-    app.state::<deck::Deck>().update(|c| c.rotom = true);
-    on_main(app, crate::accounts::respawn_all).await;
-    let accounts = app.state::<deck::Deck>().accounts();
-    let (a, b) = (accounts[0].id, accounts[1].id);
-    report.check(wait_loaded(app, a).await && wait_loaded(app, b).await, "as contas reabriram com o jogo");
-    tokio::time::sleep(Duration::from_secs(4)).await;
-
-    let probe = eval(
-        app,
-        a,
-        "window.__deckRotomVisto = []; window.__rotomChrome?.storage.onChanged.addListener((c) => window.__deckRotomVisto.push(Object.keys(c)));\n\
-         addEventListener('message', (e) => e.data?.source === 'ROTOM_POPUP' && window.__deckRotomVisto.push(e.data.type));\n\
-         const salvo = await new Promise((r) => window.__rotomChrome.storage.local.get(['rotom_migracao_159'], r));\n\
-         return { shim: !!window.__rotomChrome, erros: window.__rotomErros || null, wsTrocado: window.WebSocket.toString().indexOf('[native code]') < 0, \
-           migracao: !!salvo.rotom_migracao_159, chromeDoJogo: typeof window.chrome?.storage };",
-    )
-    .await;
-    let ok = probe.as_ref().is_ok_and(|v| v["shim"] == true && v["erros"].is_null() && v["wsTrocado"] == true && v["migracao"] == true);
-    report.check(ok, format!("a extensão subiu na página, pegou o WebSocket e gravou pelo storage ({probe:?})"));
-    report.check(
-        probe.as_ref().is_ok_and(|v| v["chromeDoJogo"] == "undefined"),
-        "o jogo não vê um chrome.storage no window",
-    );
-
-    on_main(app, move |app| crate::menus::dispatch(app, &format!("acc:rotom:{a}"))).await;
-    let label = crate::rotom::cockpit_label(a);
-    let mut cockpit = Err(String::new());
-    for _ in 0..20 {
-        tokio::time::sleep(Duration::from_secs(1)).await;
-        cockpit = eval_in(
-            app,
-            &label,
-            "return { titulo: document.querySelector('.brand-title')?.textContent?.trim() || null, \
-               semJogo: document.getElementById('aviso-sem-jogo')?.hidden ?? null };",
-        )
-        .await;
-        if cockpit.as_ref().is_ok_and(|v| v["titulo"].is_string() && v["semJogo"] == true) {
-            break;
-        }
-    }
-    let ok = cockpit.as_ref().is_ok_and(|v| v["titulo"].is_string() && v["semJogo"] == true);
-    report.check(ok, format!("o cockpit abre pelo menu da conta e vê o jogo aberto ({cockpit:?})"));
-
-    let sent = eval_in(
-        app,
-        &label,
-        "await chrome.storage.local.set({ deck_teste: 42 });\n\
-         await new Promise((r) => chrome.tabs.sendMessage(1, { action: 'FETCH_COMMUNITY_CATALOG' }, r));\n\
-         return true;",
-    )
-    .await;
-    report.check(sent.is_ok(), format!("o cockpit grava e manda comando ({sent:?})"));
-    tokio::time::sleep(Duration::from_secs(1)).await;
-    let seen = eval(
-        app,
-        a,
-        "const v = await new Promise((r) => window.__rotomChrome.storage.local.get('deck_teste', r));\n\
-         return { valor: v.deck_teste ?? null, visto: window.__deckRotomVisto };",
-    )
-    .await;
-    let ok = seen.as_ref().is_ok_and(|v| {
-        let visto = v["visto"].to_string();
-        v["valor"] == 42 && visto.contains("deck_teste") && visto.contains("FETCH_COMMUNITY_CATALOG")
-    });
-    report.check(ok, format!("a página da conta recebe o dado e o comando do cockpit ({seen:?})"));
-    let other = eval(app, b, "const v = await new Promise((r) => window.__rotomChrome.storage.local.get(null, r)); return v.deck_teste ?? null;").await;
-    report.check(other.as_ref().is_ok_and(|v| v.is_null()), format!("a outra conta não vê os dados desta ({other:?})"));
-
-    crate::rotom::set(app, false);
-    tokio::time::sleep(Duration::from_secs(4)).await;
-    report.check(wait_loaded(app, a).await, "desligar reabre a conta");
-    let off = eval(app, a, "return !!window.__rotomChrome").await;
-    report.check(off.as_ref().is_ok_and(|v| v == false), format!("desligada, a extensão some ({off:?})"));
-    report.check(app.get_webview_window(&label).is_none(), "desligar fecha o cockpit");
 }

@@ -27,7 +27,7 @@ pub const GAME_URL: &str = "https://pokeidle.io/app";
 /// Safari de verdade: com o user agent padrão do WKWebView alguns sites servem uma versão capada.
 pub const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
 
-const RECOMPRA_JS: &str = include_str!("../scripts/recompra.js");
+const GAME_STATE_JS: &str = include_str!("../scripts/game-state.js");
 const REPORT_JS: &str = include_str!("../scripts/report.js");
 const STATUS_JS: &str = include_str!("../scripts/status.js");
 const KEYS_JS: &str = include_str!("../scripts/keys.js");
@@ -57,13 +57,11 @@ pub fn spawn(window: &Window, account: &Account) -> tauri::Result<Webview> {
         .background_throttling(BackgroundThrottlingPolicy::Disabled)
         .initialization_script(KEYS_JS)
         .initialization_script(motion)
-        .initialization_script(automation::ECHO_JS)
-        .initialization_script(RECOMPRA_JS)
+        .initialization_script(GAME_STATE_JS)
         .initialization_script(REPORT_JS)
         .initialization_script(STATUS_JS);
     let builder = crate::hunt::scripts(window.app_handle())
         .into_iter()
-        .chain(crate::rotom::scripts(window.app_handle()))
         .chain(crate::mcp_bridge::scripts(window.app_handle()))
         .fold(builder, |b, script| b.initialization_script(script))
         .on_page_load(move |webview, payload| {
@@ -356,7 +354,6 @@ pub async fn account_report(app: AppHandle, webview: Webview, report: serde_json
     use tauri::Emitter;
     if let Some(id) = id_from_label(webview.label()) {
         app.state::<Deck>().set_report(id, report.clone());
-        automation::on_report(&app, id, &report);
         crate::official::on_report(&app, &report);
         let _ = app.emit_to("deck", "report", serde_json::json!({ "id": id, "report": report }));
     }
